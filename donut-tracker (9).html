@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Donut market</title>
+<style>
+  :root{--bg:#0c111d;--panel:#131a2a;--raise:#1a2236;--line:#232d46;--ink:#e8ebf4;--muted:#7f89a8;--accent:#ffb84d;--up:#35d08a;--down:#ff6b6b;color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Bahnschrift,"Segoe UI Variable","Inter",system-ui,sans-serif;line-height:1.5}
+  .nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:12px 24px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:baseline;gap:12px}
+  .brand h1{margin:0;font-size:1.4rem;letter-spacing:-.02em}
+  .stamp{color:var(--accent);font-size:.85rem}
+  .hint{color:var(--muted);font-size:.85rem;margin-left:auto}
+  .navr{display:flex;align-items:center;gap:12px}
+  .live{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+  .live i{width:8px;height:8px;border-radius:50%;background:var(--up);animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  @media (prefers-reduced-motion:reduce){.live i{animation:none}}
+  .bell{position:relative;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--ink);cursor:pointer}
+  .bell:hover{background:var(--raise)}
+  .badge{position:absolute;top:-4px;right:-4px;min-width:18px;padding:0 5px;border-radius:99px;background:var(--accent);color:#1b1305;font-size:.72rem;font-weight:700;line-height:18px;text-align:center}
+  .pop{position:absolute;top:100%;right:24px;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto;margin-top:8px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px #0008}
+  @media (max-width:900px){.hint{display:none}.nav{padding:10px 16px}.navr{margin-left:auto}}
+  .tape{border-block:1px solid var(--line);background:var(--panel);overflow:hidden;white-space:nowrap}
+  .track{display:inline-block;padding:9px 0;animation:slide 70s linear infinite}
+  .tape:hover .track{animation-play-state:paused}
+  .tick{display:inline-block;margin:0 22px;font-variant-numeric:tabular-nums}
+  .tick b{font-weight:600;margin-right:8px}
+  @keyframes slide{to{transform:translateX(-50%)}}
+  @media (prefers-reduced-motion:reduce){.track{animation:none}.tape{overflow-x:auto}}
+  main{max-width:1180px;margin:20px auto 48px;padding:0 24px;display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:20px;align-items:start}
+  @media (max-width:800px){main{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .tools{display:flex;gap:6px;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .chip,.seg button{border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:.88rem;padding:4px 12px;border-radius:99px;cursor:pointer}
+  .chip[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#1b1305;font-weight:600}
+  .search{flex:1 1 100%;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+  .unit{flex:1 1 100%}
+  button:focus-visible,.search:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .row{display:grid;grid-template-columns:1fr 64px 96px;gap:10px;align-items:center;width:100%;padding:10px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .row:hover{background:var(--raise)}
+  .row[aria-pressed="true"]{background:var(--raise);box-shadow:inset 3px 0 0 var(--accent)}
+  .row small{display:block;color:var(--muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row>span:first-child{min-width:0}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .chg{display:block;font-size:.8rem}
+  .up{color:var(--up)}.down{color:var(--down)}
+  .detail{padding:22px}
+  .head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+  .detail h2{margin:0;font-size:1.3rem}
+  .muted{color:var(--muted);font-size:.9rem}
+  .big{font-size:3.2rem;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:10px}
+  .per{font-size:1rem;font-weight:400;color:var(--muted);letter-spacing:0;margin-left:6px}
+  .seg{display:flex;gap:6px}
+  .chartbox{position:relative;height:320px;margin:18px 0}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .stats div{background:var(--raise);padding:10px 14px;color:var(--muted);font-size:.85rem}
+  .stats b{display:block;color:var(--ink);font-size:1.1rem;font-variant-numeric:tabular-nums}
+  .empty{padding:20px;color:var(--muted)}
+  .dip{color:var(--up);font-weight:600}
+  .sig{margin:10px 0 0;font-size:.95rem;color:var(--muted)}
+  .sig.on{color:var(--up);font-weight:600}
+  .alertbox{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--raise)}
+  .alertbox label{display:block;margin-bottom:6px;font-weight:600}
+  .alertbox p{margin:8px 0 0}
+  .alertrow{display:flex;gap:8px}
+  .alertrow input{flex:1;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+  .alertrow button{padding:8px 16px;border:0;border-radius:6px;background:var(--accent);color:#1b1305;font:inherit;font-weight:600;cursor:pointer}
+  .pop h3{margin:14px 0 6px;font-size:.95rem}
+  .pop p{margin:6px 0}
+  .chk{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px;font-size:.9rem}
+  .arow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+  .arow small{color:var(--muted)}
+  .arow button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem}
+  .toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:30}
+  .toast{max-width:320px;padding:12px 14px;background:var(--raise);border:1px solid var(--accent);border-radius:8px;box-shadow:0 8px 24px #0008;font-size:.9rem}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="brand"><h1>Donut market</h1><span class="stamp" id="stamp">Sample data, not real prices</span></div>
+  <span class="hint" id="hint"></span>
+  <div class="navr">
+    <span class="live"><i></i><span id="livetxt">Live</span></span>
+    <button class="bell" id="bell" aria-label="Alerts" aria-expanded="false">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+      <span class="badge" id="badge" hidden>0</span>
+    </button>
+  </div>
+  <div class="pop" id="pop" hidden></div>
+</nav>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="tape" aria-hidden="true"><div class="track" id="tape"></div></div>
+<main>
+  <section class="panel" aria-label="Items">
+    <div class="tools">
+      <div class="seg unit" id="unit">
+        <button data-unit="item" aria-pressed="true">Price per item</button>
+        <button data-unit="stack" aria-pressed="false">Price per stack</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Search items" aria-label="Search items">
+      <button class="chip" data-cat="All" aria-pressed="true">All</button>
+      <button class="chip" data-cat="Valuables" aria-pressed="false">Valuables</button>
+      <button class="chip" data-cat="Resources" aria-pressed="false">Resources</button>
+    </div>
+    <div id="list"></div>
+  </section>
+  <section class="panel detail" id="detail" aria-live="polite"></section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ---------- 1. THE DATA ----------
+// Each item: [name, starting price (per STACK if it stacks, per item if it can't), category, how jumpy the price is, items per stack]
+// Items per stack: 1 = can't stack (sells one at a time, same price in both views), 64 = stacks of 64. If a label looks wrong, change the last number.
+const ITEMS = [
+  ["Elytra", 850000, "Valuables", 0.05, 1],
+  ["Netherite Ingot", 120000, "Valuables", 0.04, 64],
+  ["Beacon", 210000, "Valuables", 0.04, 64],
+  ["Ominous Bottle", 97000, "Valuables", 0.035, 64],
+  ["Totem of Undying", 45000, "Valuables", 0.045, 1],
+  ["Enchanted Golden Apple", 38000, "Valuables", 0.05, 64],
+  ["Ghast Tear", 3125, "Valuables", 0.04, 64],
+  ["Bone Meal", 230, "Resources", 0.02, 64],
+  ["Coal Ore", 2578, "Resources", 0.03, 64],
+  ["Water Bucket", 2900, "Resources", 0.025, 1],
+  ["Pink Wool", 2734, "Resources", 0.03, 64],
+  ["Red Concrete", 2797, "Resources", 0.03, 64],
+  ["Purple Dye", 3125, "Resources", 0.035, 64],
+  ["Nether Wart Block", 3125, "Resources", 0.035, 64]
+];
+
+// Makes fake but believable price history: one point per hour, from 48 hours ago up to now (49 points).
+function makeSampleData() {
+  let seed = 11;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const data = {};
+  for (const [name, start, cat, vol, stack] of ITEMS) {
+    let price = start, pts = [];
+    for (let i = 0; i < 49; i++) {
+      price = Math.max(10, price * (1 + (random() - 0.5) * 2 * vol));
+      pts.push(Math.round(price));
+    }
+    data[name] = { cat, stack, pts };
+  }
+  return data;
+}
+
+// Starts with sample data so the page shows something instantly; refreshLive() below swaps in real prices
+// from server.py (donut.auction) as soon as they arrive, and again every minute.
+// Shape of each entry: { cat: "Resources", stack: 64, pts: [price per stack (or per item if stack is 1), oldest first, newest last] }
+function loadPrices() {
+  return makeSampleData();
+}
+
+let live = false, liveErr = "";
+const API = location.protocol === "file:" ? "http://localhost:8787" : "";
+async function fetchLive() {
+  const r = await fetch(`${API}/api/prices?items=${encodeURIComponent(ITEMS.map(i => i[0]).join(","))}`);
+  if (!r.ok) throw new Error("server answered " + r.status);
+  const j = await r.json(), got = {};
+  for (const [name, , cat, , stack] of ITEMS) {
+    const pts = j.items && j.items[name] && j.items[name].pts;
+    if (pts && pts.length) got[name] = { cat, stack, pts: pts.map(p => p * stack) };   // server sends per-item; page stores per-stack
+  }
+  if (!Object.keys(got).length) {
+    const why = Object.values(j.errors || {})[0];
+    throw new Error(why ? "donut.auction problem: " + why : "loading prices, " + (j.pending || []).length + " items left");
+  }
+  if (Object.keys(j.errors || {}).length) console.warn("Items with no live price:", j.errors);
+  return got;
+}
+
+// ---------- 2. THE PAGE ----------
+const prices = loadPrices();   // changed in place by refreshLive()
+const $ = id => document.getElementById(id);
+let selected = Object.keys(prices)[0], category = "All", range = 48, unit = "item";
+let chart = null, lineColor = "", lastTick = Date.now(), unread = 0, notes = [];
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let alerts = store.get("dm-alerts", []), smartOn = store.get("dm-smart", true);
+
+const money = n => n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n < 100 ? "$" + (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "$" + Math.round(n).toLocaleString();
+const pct = (a, b) => (b - a) / a * 100;
+const sign = c => (c >= 0 ? "+" : "") + c.toFixed(1) + "%";
+const dir = c => c >= 0 ? "up" : "down";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const mult = o => unit === "stack" ? 1 : 1 / o.stack;   // stored prices are per stack, so the item view divides
+const perItem = o => o.pts.at(-1) / o.stack;
+const day = pts => pct(pts[pts.length - 25], pts[pts.length - 1]);
+const stackNote = o => o.stack > 1 ? "stacks of " + o.stack : "single item only";
+const NOTES = {};   // item name -> enchantments of the exact item being priced
+const noteOf = n => NOTES[n] ? " · " + NOTES[n] : "";
+// "Dip" rule: the price is 5% or more below its average over the last 24 hours.
+const avg24 = o => o.pts.slice(-25).reduce((a, b) => a + b, 0) / 25;
+const isDip = o => o.pts.at(-1) <= avg24(o) * 0.95;
+const dipping = {};
+for (const n in prices) dipping[n] = isDip(prices[n]);
+
+function sparkline(pts) {
+  const p = pts.slice(-25), min = Math.min(...p), max = Math.max(...p), w = 64, h = 24;
+  const d = p.map((v, i) => (i / 24 * w).toFixed(1) + "," + (h - (v - min) / (max - min || 1) * h).toFixed(1)).join(" ");
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${d}" fill="none" stroke="var(--${dir(day(pts))})" stroke-width="1.6"/></svg>`;
+}
+
+const tickHTML = (n, o) => { const c = day(o.pts); return `<b>${n}</b>${money(o.pts.at(-1) * mult(o))} <span class="${dir(c)}">${sign(c)}</span>`; };
+function renderTape() {
+  const h = Object.entries(prices).map(([n, o]) => `<span class="tick" data-name="${n}">${tickHTML(n, o)}</span>`).join("");
+  $("tape").innerHTML = h + h;
+}
+function updateTape() { document.querySelectorAll(".tick").forEach(t => t.innerHTML = tickHTML(t.dataset.name, prices[t.dataset.name])); }
+
+function renderList() {
+  const q = $("search").value.toLowerCase();
+  const names = Object.keys(prices).filter(n => (category === "All" || prices[n].cat === category) && n.toLowerCase().includes(q));
+  $("list").innerHTML = names.length ? names.map(n => {
+    const o = prices[n], c = day(o.pts);
+    return `<button class="row" data-name="${n}" aria-pressed="${n === selected}">
+      <span><span>${n}</span><small>${o.cat} · ${stackNote(o)}${isDip(o) ? ' · <span class="dip">dip</span>' : ""}${noteOf(n)}</small></span>${sparkline(o.pts)}
+      <span class="num">${money(o.pts.at(-1) * mult(o))}<span class="chg ${dir(c)}">${sign(c)}</span></span>
+    </button>`;
+  }).join("") : `<p class="empty">No items match. Try a different search or category.</p>`;
+}
+
+// Draws dashed vertical lines (with labels) at the 48h, 24h and 6h marks.
+const markers = {
+  id: "markers",
+  afterDatasetsDraw(c) {
+    const { ctx, chartArea: a, scales: { x } } = c, n = c.data.labels.length;
+    ctx.save();
+    ctx.font = "12px sans-serif";
+    for (const h of [48, 24, 6]) {
+      const i = n - 1 - h;
+      if (i < 0) continue;
+      const px = x.getPixelForValue(i);
+      ctx.strokeStyle = css("--muted"); ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = css("--accent");
+      ctx.textAlign = i === 0 ? "left" : "center";
+      ctx.fillText(h + "h", px + (i === 0 ? 5 : 0), a.top + 14);
+    }
+    ctx.restore();
+  }
+};
+
+function calc(o) {
+  const pts = o.pts.slice(-(range + 1)).map(p => p * mult(o)), low = Math.min(...pts), high = Math.max(...pts);
+  return { pts, c: pct(pts[0], pts.at(-1)), low, high, avg: pts.reduce((a, b) => a + b, 0) / pts.length, swing: ((high - low) / low * 100).toFixed(1) + "%" };
+}
+const bothText = o => o.stack > 1 ? `1 item = ${money(perItem(o))} · ${o.stack} items = ${money(o.pts.at(-1))}` : "Can’t be stacked, so it sells one at a time";
+const sigText = o => isDip(o) ? "Good time to buy: about 5% or more below its 24-hour average" : "No dip right now";
+const alertInfo = () => {
+  const mine = alerts.filter(a => a.name === selected && !a.done);
+  return mine.length ? "Waiting for: " + mine.map(a => "≤ " + money(a.target)).join(", ") + " per item" : "No alert set for this item yet.";
+};
+
+function renderDetail() {
+  const o = prices[selected], d = calc(o);
+  const per = unit === "stack" && o.stack > 1 ? "per stack of " + o.stack : "per item";
+  lineColor = css("--" + dir(d.c));
+  $("detail").innerHTML = `
+    <div class="head">
+      <div><h2>${selected}</h2><span class="muted">${o.cat} · ${stackNote(o)}${noteOf(selected)}</span></div>
+      <div class="seg">${[6, 24, 48].map(r => `<button data-range="${r}" aria-pressed="${r === range}">${r}h</button>`).join("")}</div>
+    </div>
+    <div class="big"><span id="bigp">${money(d.pts.at(-1))}</span><span class="per">${per}</span></div>
+    <span id="chgl" class="${dir(d.c)}">${sign(d.c)} over ${range} hours</span><span class="muted" id="both"> · ${bothText(o)}</span>
+    <p class="sig ${isDip(o) ? "on" : ""}" id="sig">${sigText(o)}</p>
+    <div class="chartbox"><canvas id="chart"></canvas></div>
+    <div class="stats">
+      <div>Lowest<b id="s-low">${money(d.low)}</b></div><div>Highest<b id="s-high">${money(d.high)}</b></div>
+      <div>Average<b id="s-avg">${money(d.avg)}</b></div><div>Swing<b id="s-swing">${d.swing}</b></div>
+    </div>
+    <div class="alertbox">
+      <label for="target">Buy alert (price per item)</label>
+      <div class="alertrow"><input id="target" type="number" min="0.01" step="any" placeholder="e.g. ${(Math.round(perItem(o) * 0.95 * 100) / 100)}"><button id="setalert">Alert me</button></div>
+      <p class="muted" id="alertinfo">${alertInfo()}</p>
+    </div>`;
+  if (typeof Chart === "undefined") {
+    document.querySelector(".chartbox").innerHTML = `<p class="empty">The chart needs an internet connection to load. Reconnect and refresh the page.</p>`;
+    chart = null;
+    return;
+  }
+  if (chart) chart.destroy();
+  chart = new Chart($("chart"), {
+    type: "line",
+    plugins: [markers],
+    data: {
+      labels: d.pts.map((_, i) => d.pts.length - 1 - i === 0 ? "now" : (d.pts.length - 1 - i) + "h ago"),
+      datasets: [{
+        data: d.pts, borderColor: lineColor, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.25, fill: true,
+        backgroundColor: ctx => { const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 320); g.addColorStop(0, lineColor + "55"); g.addColorStop(1, lineColor + "00"); return g; }
+      }]
+    },
+    options: {
+      animation: false, maintainAspectRatio: false, interaction: { intersect: false, mode: "index" },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => money(x.parsed.y) } } },
+      scales: {
+        x: { ticks: { maxTicksLimit: 6, color: css("--muted") }, grid: { display: false } },
+        y: { ticks: { color: css("--muted"), callback: v => money(v) }, grid: { color: css("--line") } }
+      }
+    }
+  });
+}
+
+// Updates the numbers and chart in place so hovering and typing aren't interrupted.
+function updateDetail() {
+  if (!$("bigp")) return;
+  const o = prices[selected], d = calc(o);
+  lineColor = css("--" + dir(d.c));
+  $("bigp").textContent = money(d.pts.at(-1));
+  $("chgl").className = dir(d.c); $("chgl").textContent = sign(d.c) + " over " + range + " hours";
+  $("both").textContent = " · " + bothText(o);
+  $("sig").className = "sig" + (isDip(o) ? " on" : ""); $("sig").textContent = sigText(o);
+  $("s-low").textContent = money(d.low); $("s-high").textContent = money(d.high);
+  $("s-avg").textContent = money(d.avg); $("s-swing").textContent = d.swing;
+  if (chart) { const ds = chart.data.datasets[0]; ds.data = d.pts; ds.borderColor = lineColor; chart.update("none"); }
+}
+
+// ---------- 3. LIVE UPDATES AND ALERTS ----------
+function toast(title, body) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.innerHTML = `<b>${title}</b><br>${body}`;
+  $("toasts").appendChild(t);
+  setTimeout(() => t.remove(), 6000);
+}
+function updateBadge() { $("badge").hidden = unread === 0; $("badge").textContent = unread; }
+function notify(title, body) {
+  notes.unshift({ title, body, t: new Date().toLocaleTimeString() });
+  notes = notes.slice(0, 15); unread++;
+  updateBadge(); toast(title, body);
+  try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body }); } catch {}
+  if (!$("pop").hidden) { unread = 0; updateBadge(); renderPop(); }
+}
+function checkAlerts() {
+  for (const a of alerts) {
+    if (!prices[a.name]) continue;   // item not in the list right now
+    const now = perItem(prices[a.name]);
+    if (!a.done && now <= a.target) {
+      a.done = true; store.set("dm-alerts", alerts);
+      notify(a.name + " hit your target", `Now ${money(now)} per item (your target: ${money(a.target)}).`);
+      if ($("alertinfo")) $("alertinfo").textContent = alertInfo();
+    }
+  }
+  for (const n in prices) {
+    const dip = isDip(prices[n]);
+    if (smartOn && dip && !dipping[n]) notify(n + " dipped", `Now ${money(perItem(prices[n]))} per item, 5% or more below its 24-hour average.`);
+    dipping[n] = dip;
+  }
+}
+function renderPop() {
+  const perm = "Notification" in window ? Notification.permission : "unsupported";
+  $("pop").innerHTML = `
+    <label class="chk"><input type="checkbox" id="smart" ${smartOn ? "checked" : ""}> Tell me when an item dips 5% below its 24-hour average</label>
+    ${perm === "granted" ? `<p class="muted">Desktop notifications are on.</p>` : perm === "default" ? `<button class="chip" id="desk">Turn on desktop notifications</button>` : `<p class="muted">Desktop notifications aren’t available here, so you’ll get alerts on this page.</p>`}
+    <h3>Your price alerts</h3>
+    ${alerts.length ? alerts.map((a, i) => `<div class="arow"><span>${a.name} ≤ ${money(a.target)} per item${a.done ? " · reached" : ""}</span><button data-del="${i}" aria-label="Remove alert">✕</button></div>`).join("") : `<p class="muted">None yet. Open an item and set a target price.</p>`}
+    <h3>Recent</h3>
+    ${notes.length ? notes.map(n => `<div class="arow"><span><b>${n.title}</b><br><small>${n.body} · ${n.t}</small></span></div>`).join("") : `<p class="muted">Nothing yet.</p>`}`;
+}
+function closePop() { $("pop").hidden = true; $("bell").setAttribute("aria-expanded", "false"); }
+
+// Live feed: for now this nudges the newest price a little every 4 seconds (simulated).
+// LATER: replace the body of tick() with a fetch to your real price source, then update each item's last price.
+function tick() {
+  if (live) return;   // real prices come from refreshLive() instead
+  for (const [name, , , vol] of ITEMS) {
+    if (!prices[name]) continue;
+    const p = prices[name].pts;
+    p[p.length - 1] = Math.max(10, Math.round(p.at(-1) * (1 + (Math.random() - 0.5) * vol * 0.5)));
+  }
+  lastTick = Date.now();
+  updateTape(); renderList(); updateDetail(); checkAlerts();
+}
+
+function renderAll() {
+  $("hint").textContent = (unit === "stack" ? "Prices per full stack" : "Prices per item") + " · list changes over 24h";
+  renderChips(); renderTape(); renderList(); renderDetail(); updateBadge();
+}
+
+$("list").addEventListener("click", e => {
+  const row = e.target.closest(".row"); if (!row) return;
+  selected = row.dataset.name; renderList(); renderDetail();
+});
+$("detail").addEventListener("click", e => {
+  const r = e.target.closest("[data-range]");
+  if (r) { range = Number(r.dataset.range); renderDetail(); return; }
+  if (e.target.id === "setalert") {
+    const v = Math.round(Number($("target").value) * 100) / 100;
+    if (!(v > 0)) return toast("Enter a price", "Type the price per item you want to buy at.");
+    if (perItem(prices[selected]) <= v) return toast("Already there", `${selected} is already at or below ${money(v)} per item.`);
+    alerts.push({ name: selected, target: v, done: false }); store.set("dm-alerts", alerts);
+    $("target").value = ""; $("alertinfo").textContent = alertInfo();
+    toast("Alert set", `${selected} at or below ${money(v)} per item.`);
+  }
+});
+$("unit").addEventListener("click", e => {
+  const b = e.target.closest("[data-unit]"); if (!b) return;
+  unit = b.dataset.unit;
+  document.querySelectorAll("#unit button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderAll();
+});
+document.querySelector(".tools").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  category = b.dataset.cat;
+  document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderList();
+});
+$("search").addEventListener("input", renderList);
+$("bell").addEventListener("click", () => {
+  const opening = $("pop").hidden;
+  $("pop").hidden = !opening; $("bell").setAttribute("aria-expanded", String(opening));
+  if (opening) { unread = 0; updateBadge(); renderPop(); }
+});
+$("pop").addEventListener("change", e => { if (e.target.id === "smart") { smartOn = e.target.checked; store.set("dm-smart", smartOn); } });
+$("pop").addEventListener("click", e => {
+  const del = e.target.closest("[data-del]");
+  if (del) { alerts.splice(Number(del.dataset.del), 1); store.set("dm-alerts", alerts); renderPop(); if ($("alertinfo")) $("alertinfo").textContent = alertInfo(); }
+  if (e.target.id === "desk") { try { Promise.resolve(Notification.requestPermission()).then(renderPop); } catch {} }
+});
+document.addEventListener("click", e => { if (!$("pop").hidden && !e.target.closest(".nav")) closePop(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePop(); });
+
+// Asks server.py which items Live Prices tracks, so the list builds itself instead of being typed above.
+async function loadCatalog() {
+  const r = await fetch(`${API}/api/items`);
+  if (!r.ok) throw new Error("server answered " + r.status);
+  const j = await r.json();
+  if (!j.items || !j.items.length) throw new Error("no items");
+  ITEMS.length = 0;
+  for (const it of j.items) { ITEMS.push([it.name, 0, it.cat, 0, it.stack]); NOTES[it.name] = it.note || ""; }
+}
+function renderChips() {
+  document.querySelectorAll(".tools .chip").forEach(c => c.remove());
+  const cats = ["All", ...new Set(ITEMS.map(i => i[2]))];
+  if (!cats.includes(category)) category = "All";
+  $("search").insertAdjacentHTML("afterend", cats.map(c => `<button class="chip" data-cat="${c}" aria-pressed="${c === category}">${c}</button>`).join(""));
+}
+
+async function refreshLive() {
+  try {
+    const got = await fetchLive(), first = !live, count = Object.keys(prices).length;
+    for (const k of Object.keys(prices)) delete prices[k];
+    Object.assign(prices, got);
+    const changed = !prices[selected] || (!first && Object.keys(got).length !== count);
+    if (!prices[selected]) selected = Object.keys(prices)[0];
+    for (const k in prices) if (first || !(k in dipping)) dipping[k] = isDip(prices[k]);   // no alert spam on load
+    live = true; liveErr = ""; lastTick = Date.now();
+    $("stamp").hidden = true;
+    if (first || changed) renderAll(); else { updateTape(); renderList(); updateDetail(); checkAlerts(); }
+  } catch (e) {
+    liveErr = e instanceof TypeError ? "can't reach server.py (is it running? open the page at localhost:8787)" : e.message;
+    if (!live) console.warn("Using sample data:", e.message);
+  }
+}
+
+renderAll();
+loadCatalog().catch(() => {}).finally(refreshLive);
+setInterval(refreshLive, 10000);
+setInterval(tick, 4000);
+setInterval(() => {
+  const s = Math.round((Date.now() - lastTick) / 1000), ago = s < 2 ? "just now" : s + "s ago";
+  $("livetxt").textContent = live ? (liveErr ? "Live (retrying) · updated " + ago : "Live · updated " + ago)
+                                  : "Sample data · " + (liveErr || "connecting to server.py…");
+}, 1000);
+</script>
+</body>
+</html>
